@@ -1073,8 +1073,10 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             _('Sleep Timer'),
             _('Playback Speed'),
             _('Track History'),
+            _('Add to Playlist (Spotify)'),
+            _('Play a Playlist (Spotify)'),
         ];
-        const actionValues = ['none', 'volume', 'seek_step', 'output_switch', 'sleep_timer', 'playback_speed', 'history'];
+        const actionValues = ['none', 'volume', 'seek_step', 'output_switch', 'sleep_timer', 'playback_speed', 'history', 'add_to_playlist', 'play_playlist'];
 
         customBtnsExpander.add_row(this._createStringComboRow(settings, {
             key: 'custom-button-1',
@@ -1124,6 +1126,7 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             _('Select Player'),
             _('Open Settings'),
             _('Close Player App'),
+            _('Add to Playlist (Spotify)'),
         ];
         const mouseActionValues = [
             'none',
@@ -1135,6 +1138,7 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             'open_player_menu',
             'open_settings',
             'close_app',
+            'add_to_playlist',
         ];
 
         actionGroup.add(this._createStringComboRow(settings, {
