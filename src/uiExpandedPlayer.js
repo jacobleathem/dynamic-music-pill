@@ -690,6 +690,7 @@ export const ExpandedPlayer = GObject.registerClass(
             this._settings.connectObject('changed::enable-custom-buttons', () => this._updateCustomButtons(), this);
             this._settings.connectObject('changed::custom-button-1', () => this._updateCustomButtons(), this);
             this._settings.connectObject('changed::custom-button-2', () => this._updateCustomButtons(), this);
+            this._settings.connectObject('changed::show-in-playlists', () => this._updateInPlaylists(true), this);
             this._settings.connectObject('changed::light-mode', () => {
                 let c = (this._pill && this._pill._displayedColor) ? this._pill._displayedColor : null;
                 this.updateStyle(c ? c.r : undefined, c ? c.g : undefined, c ? c.b : undefined);
@@ -1862,6 +1863,14 @@ export const ExpandedPlayer = GObject.registerClass(
             const pm = this._controller?._playlistMenu;
             const label = this._inPlaylistsLabel;
             if (!pm || !label) return;
+            if (!this._settings.get_boolean('show-in-playlists')) {
+                this._inPlaylistsKey = null;
+                if (label.visible) {
+                    label.visible = false;
+                    if (this.visible && !this._isOpening) this.animateResize(false);
+                }
+                return;
+            }
             const track = pm.currentTrack();
             const key = track?.uri || '';
             if (!force && key === this._inPlaylistsKey) return;

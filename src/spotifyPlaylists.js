@@ -58,9 +58,14 @@ export class SpotifyPlaylistMenu {
         this._server = null;
         this._authTimeoutId = null;
         this._ranker = new PlaylistRanker((method, path) => this._api(method, path));
+        this._settings = controller._settings;
+        // The settings window's "Disconnect" button bumps this key.
+        this._settings?.connectObject('changed::spotify-disconnect-request', () => this._logout(), this);
     }
 
     destroy() {
+        this._settings?.disconnectObject(this);
+        this._settings = null;
         this._closeMenu();
         this._stopServer();
         if (this._session) {
@@ -380,6 +385,8 @@ export class SpotifyPlaylistMenu {
         playlists = playlists || await this._getPlaylists();
         await this._ranker.refresh(playlists);
         const result = this._ranker.rank(playlists, track, track.uri);
+        if (this._settings && !this._settings.get_boolean('enable-playlist-suggestions'))
+            result.suggestions = [];
         result.liked = false;
         if (track.uri) {
             try {
