@@ -1149,6 +1149,43 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             play: slotSwitch('play_playlist', _('Play a Playlist button'), _('Pick a playlist and start it in Spotify'), 'custom-button-1'),
         };
 
+        // Which players the pill follows: presets over player-filter-mode / player-filter-list
+        // (full control stays in System & Reset).
+        const presets = [
+            { label: _('Only Spotify'), mode: 2, list: 'spotify' },
+            { label: _('Spotify + YouTube (Chrome)'), mode: 2, list: 'spotify,chromium,youtube' },
+            { label: _('All players'), mode: 0, list: null },
+        ];
+        const playersRow = new Adw.ComboRow({
+            title: _('Show in pill'),
+            subtitle: _('Which apps the pill follows'),
+            model: new Gtk.StringList({ strings: [...presets.map(p => p.label), _('Custom (System & Reset page)')] }),
+        });
+        const currentPreset = () => {
+            const mode = settings.get_int('player-filter-mode');
+            const list = settings.get_string('player-filter-list').replace(/\s+/g, '').toLowerCase();
+            const i = presets.findIndex(p => p.mode === mode && (p.list === null || p.list === list));
+            return i >= 0 ? i : presets.length;
+        };
+        let syncingPlayers = false;
+        const syncPlayers = () => {
+            syncingPlayers = true;
+            playersRow.selected = currentPreset();
+            syncingPlayers = false;
+        };
+        playersRow.connect('notify::selected', () => {
+            if (syncingPlayers) return;
+            const p = presets[playersRow.selected];
+            if (!p) { syncPlayers(); return; } // "Custom" is display-only
+            if (p.list !== null) settings.set_string('player-filter-list', p.list);
+            settings.set_int('player-filter-mode', p.mode);
+        });
+        settings.connect('changed::player-filter-mode', syncPlayers);
+        settings.connect('changed::player-filter-list', syncPlayers);
+        syncPlayers();
+        group.add(playersRow);
+        this._spotifyPlayersRow = playersRow;
+
         const { row: inRow } = this._createSwitchRow(settings, {
             key: 'show-in-playlists',
             title: _('Show playlists under the artist'),
