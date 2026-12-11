@@ -505,7 +505,7 @@
       <summary>Show Album Title in Pop-up</summary>
       <description>Display album name next to the artist in the popup (Artist • Album).</description>
     </key>
-    <!-- Local additions: Spotify playlist features -->
+    <!-- Optional Spotify playlist features -->
     <key name="show-in-playlists" type="b">
       <default>true</default>
       <summary>Show which of your playlists the song is in, under the artist</summary>

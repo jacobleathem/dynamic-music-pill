@@ -1,5 +1,5 @@
-// Right-click "Add to playlist" menu backed by the Spotify Web API.
-// Local addition (not part of upstream Dynamic Music Pill).
+// Spotify playlist features (Web API): login, playlists, add/play, and the optional "Add to playlist" mouse-action menu.
+// Optional Spotify playlist features (only active when the user enables a Spotify button).
 //
 // Setup: put your Spotify app's Client ID in
 //   ~/.config/dynamic-music-pill/spotify.json  as  {"client_id": "..."}
@@ -216,8 +216,9 @@ export class SpotifyPlaylistMenu {
     // ---------- login (OAuth PKCE via loopback) ----------
 
     _startLogin() {
+        if (!this._config.client_id) this._config = this._loadConfig(); // may have been set in Settings
         if (!this._config.client_id) {
-            Main.notify('Add to playlist', `Spotify isn't set up yet. Put your Client ID in ${CONFIG_FILE}`);
+            Main.notify('Add to playlist', "Spotify isn't set up yet. Add your Client ID in Settings → Pop-up Menu → Spotify.");
             return;
         }
         this._stopServer();
@@ -249,7 +250,7 @@ export class SpotifyPlaylistMenu {
             }).then(() => {
                 this._userId = null;
                 this._playlists = null;
-                Main.notify('Add to playlist', 'Connected to Spotify. Right-click the pill to add songs.');
+                Main.notify('Add to playlist', 'Connected to Spotify.');
             }).catch(e => Main.notify('Add to playlist', e.message));
         });
         try {
@@ -298,19 +299,24 @@ export class SpotifyPlaylistMenu {
     }
 
     _logout() {
+        const wasLoggedIn = !!this._config.refresh_token;
+        // Re-read first: the settings window may have just changed the Client ID.
+        this._config = this._loadConfig();
         delete this._config.access_token;
         delete this._config.refresh_token;
         delete this._config.expires_at;
-        this._saveConfig();
+        if (this._config.client_id || Object.keys(this._config).length) this._saveConfig();
         this._userId = null;
         this._playlists = null;
-        Main.notify('Add to playlist', 'Disconnected from Spotify');
+        this._allPlaylists = null;
+        if (wasLoggedIn) Main.notify('Add to playlist', 'Disconnected from Spotify');
     }
 
     // ---------- public API (used by the menu and the expanded player) ----------
 
     // 'no_client' | 'logged_out' | 'ok'
     get state() {
+        if (!this._config.client_id) this._config = this._loadConfig(); // may have been set in Settings
         if (!this._config.client_id) return 'no_client';
         if (!this._config.refresh_token) return 'logged_out';
         // New features need new permissions: ask to reconnect once if the saved login lacks any.
@@ -418,7 +424,7 @@ export class SpotifyPlaylistMenu {
         }
     }
 
-    // ---------- right-click menu ----------
+    // ---------- "Add to playlist" mouse-action menu ----------
 
     _closeMenu() {
         if (this._menu) {
@@ -457,7 +463,7 @@ export class SpotifyPlaylistMenu {
         });
         mk('media-skip-forward-symbolic', () => {
             ctrl?.next();
-            // Song changed: close so the next right-click shows the new title.
+            // Song changed: close so the next open shows the new title.
             menu.close();
         });
         item.add_child(box);

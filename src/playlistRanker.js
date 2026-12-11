@@ -1,5 +1,5 @@
 // Suggests which playlist the current song belongs in.
-// Local addition (not part of upstream Dynamic Music Pill).
+// Playlist suggestions for the optional Spotify "Add to Playlist" page.
 //
 // Signals:
 //   1. Artist overlap: how many songs by the same artist(s) each playlist already has.

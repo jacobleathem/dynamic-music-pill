@@ -469,7 +469,7 @@ export const ExpandedPlayer = GObject.registerClass(
             this._infoBox.add_child(this._titleLabel);
             this._infoBox.add_child(this._artistLabel);
 
-            // Local addition: which of your playlists this song is in.
+            // Spotify: which of your playlists this song is in (only when a Spotify button is enabled).
             this._inPlaylistsLabel = new St.Label({ text: '', visible: false, style: 'font-size: 8pt; margin-top: 2px;' });
             this._inPlaylistsLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             this._infoBox.add_child(this._inPlaylistsLabel);
@@ -687,9 +687,9 @@ export const ExpandedPlayer = GObject.registerClass(
                     this.updateContent(title, artist, artUrl, this._lastStatus);
                 }
             }, this);
-            this._settings.connectObject('changed::enable-custom-buttons', () => this._updateCustomButtons(), this);
-            this._settings.connectObject('changed::custom-button-1', () => this._updateCustomButtons(), this);
-            this._settings.connectObject('changed::custom-button-2', () => this._updateCustomButtons(), this);
+            this._settings.connectObject('changed::enable-custom-buttons', () => { this._updateCustomButtons(); this._updateInPlaylists(true); }, this);
+            this._settings.connectObject('changed::custom-button-1', () => { this._updateCustomButtons(); this._updateInPlaylists(true); }, this);
+            this._settings.connectObject('changed::custom-button-2', () => { this._updateCustomButtons(); this._updateInPlaylists(true); }, this);
             this._settings.connectObject('changed::show-in-playlists', () => this._updateInPlaylists(true), this);
             this._settings.connectObject('changed::light-mode', () => {
                 let c = (this._pill && this._pill._displayedColor) ? this._pill._displayedColor : null;
@@ -1858,12 +1858,19 @@ export const ExpandedPlayer = GObject.registerClass(
                 case 'play_playlist': this._showPlayPlaylistPage(); break;
             }
         }
-        // Local addition: show "In: Playlist A · Playlist B" under the artist. force=true re-checks the same song.
+        // True when the user put a Spotify playlist button in one of the custom-button slots.
+        _spotifyButtonsEnabled() {
+            if (!this._settings.get_boolean('enable-custom-buttons')) return false;
+            return ['custom-button-1', 'custom-button-2'].some(k =>
+                ['add_to_playlist', 'play_playlist'].includes(this._settings.get_string(k)));
+        }
+
+        // Show "In: Playlist A · Playlist B" under the artist. force=true re-checks the same song.
         _updateInPlaylists(force = false) {
             const pm = this._controller?._playlistMenu;
             const label = this._inPlaylistsLabel;
             if (!pm || !label) return;
-            if (!this._settings.get_boolean('show-in-playlists')) {
+            if (!this._settings.get_boolean('show-in-playlists') || !this._spotifyButtonsEnabled()) {
                 this._inPlaylistsKey = null;
                 if (label.visible) {
                     label.visible = false;
@@ -1929,7 +1936,7 @@ export const ExpandedPlayer = GObject.registerClass(
             return btn;
         }
 
-        // Local addition: pick a playlist to play.
+        // Spotify: pick a playlist to play.
         _showPlayPlaylistPage() {
             const pm = this._controller._playlistMenu;
             if (!pm) return;
@@ -1992,7 +1999,7 @@ export const ExpandedPlayer = GObject.registerClass(
             });
         }
 
-        // Local addition: inline "Add to playlist" page backed by src/spotifyPlaylists.js
+        // Spotify: inline "Add to playlist" page backed by src/spotifyPlaylists.js
         _showPlaylistPage() {
             const pm = this._controller._playlistMenu;
             if (!pm) return;

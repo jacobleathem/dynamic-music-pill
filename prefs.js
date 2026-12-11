@@ -1102,7 +1102,7 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
         window.add(popupPage);
     }
 
-    // Local addition: on/off switches for the Spotify playlist features.
+    // Optional Spotify playlist features: on/off switches, Client ID and account.
     _buildSpotifyGroup(settings) {
         const group = new Adw.PreferencesGroup({
             title: _('Spotify'),
@@ -1209,6 +1209,35 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             } catch (e) { /* missing */ }
             return {};
         };
+        const writeConfig = (cfg) => {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(configFile), 0o700);
+            GLib.file_set_contents_full(configFile, JSON.stringify(cfg, null, 2), GLib.FileSetContentsFlags.CONSISTENT, 0o600);
+        };
+
+        // Each user brings their own Spotify app (developer.spotify.com/dashboard).
+        const clientRow = new Adw.EntryRow({
+            title: _('Spotify Client ID (redirect URI: http://127.0.0.1:8898/callback)'),
+            show_apply_button: true,
+            text: readConfig().client_id || '',
+        });
+        clientRow.connect('apply', () => {
+            const id = clientRow.text.trim();
+            const cfg = readConfig();
+            if ((cfg.client_id || '') === id) return;
+            if (id) cfg.client_id = id;
+            else delete cfg.client_id;
+            // A different app means the old login is no longer valid.
+            delete cfg.access_token;
+            delete cfg.refresh_token;
+            delete cfg.expires_at;
+            delete cfg.scope;
+            try { writeConfig(cfg); } catch (e) { console.error(e); }
+            settings.set_int('spotify-disconnect-request', settings.get_int('spotify-disconnect-request') + 1);
+            refreshAccount();
+        });
+        group.add(clientRow);
+        this._spotifyClientRow = clientRow;
+
         const accountRow = new Adw.ActionRow({ title: _('Spotify account') });
         const disconnectBtn = new Gtk.Button({ label: _('Disconnect'), valign: Gtk.Align.CENTER, css_classes: ['destructive-action'] });
         const refreshAccount = () => {
@@ -1225,9 +1254,7 @@ export default class DynamicMusicPrefs extends ExtensionPreferences {
             delete cfg.access_token;
             delete cfg.refresh_token;
             delete cfg.expires_at;
-            try {
-                GLib.file_set_contents_full(configFile, JSON.stringify(cfg, null, 2), GLib.FileSetContentsFlags.CONSISTENT, 0o600);
-            } catch (e) { /* nothing to clear */ }
+            try { writeConfig(cfg); } catch (e) { /* nothing to clear */ }
             refreshAccount();
         });
         accountRow.add_suffix(disconnectBtn);
