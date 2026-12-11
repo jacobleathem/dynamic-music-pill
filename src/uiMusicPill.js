@@ -310,6 +310,11 @@ export const MusicPill = GObject.registerClass(
                 }
 
                 if (button === 1) {
+                    // Ctrl+click: jump to the player's app window (click again to hide it).
+                    if (event.get_state() & Clutter.ModifierType.CONTROL_MASK) {
+                        this._controller.openApp();
+                        return Clutter.EVENT_STOP;
+                    }
                     this._handleLeftClick();
                 }
 
